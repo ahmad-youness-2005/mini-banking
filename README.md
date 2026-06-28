@@ -24,9 +24,8 @@ The goal was to build something small, but structured in a way that feels close 
 - Account ownership checks
 - Validation for incoming requests
 - Consistent JSON error responses
-- Unit tests for service-layer logic
-
-
+- Unit and controller tests for core backend logic
+- Docker Compose setup for one-command local deployment
 
 ## What I Learned
 
@@ -43,8 +42,6 @@ While building this project, I practiced:
 - Writing unit tests with JUnit 5 and Mockito
 - Returning clean error responses from a global exception handler
 
-
-
 ## Tech Stack
 
 - Java 17
@@ -56,14 +53,11 @@ While building this project, I practiced:
 - PostgreSQL
 - H2 Database for tests
 - Swagger / OpenAPI
+- Docker & Docker Compose
 - JUnit 5
 - Mockito
 
-
-
 ## Features
-
-
 
 ### Authentication
 
@@ -87,7 +81,6 @@ Each money operation creates a transaction record. Users can view their account 
 
 ## API Endpoints
 
-
 | Method | Endpoint                                     | Auth Required | Description                       |
 | ------ | -------------------------------------------- | ------------- | --------------------------------- |
 | POST   | `/api/auth/register`                         | No            | Register a new user               |
@@ -100,12 +93,54 @@ Each money operation creates a transaction record. Users can view their account 
 | POST   | `/api/transfers`                             | Yes           | Transfer money between accounts   |
 | GET    | `/api/accounts/{accountNumber}/transactions` | Yes           | Get account transaction history   |
 
-
-
-
 ## Getting Started
 
-### Requirements
+You can run the project with Docker (fastest) or locally with Java and PostgreSQL.
+
+### Option 1: Run with Docker (Recommended)
+
+**Requirements:** Docker Desktop (or Docker Engine + Docker Compose)
+
+1. Start the app and PostgreSQL:
+
+```bash
+docker compose up --build
+```
+
+The first run builds the Spring Boot image and may take a few minutes. After that, the API is available at:
+
+```text
+http://localhost:8080
+```
+
+Swagger UI:
+
+```text
+http://localhost:8080/swagger-ui.html
+```
+
+2. Stop the containers:
+
+```bash
+docker compose down
+```
+
+To remove the database volume as well:
+
+```bash
+docker compose down -v
+```
+
+**Docker notes:**
+
+- The app waits for PostgreSQL to be healthy before starting.
+- Default credentials are provided in `docker-compose.yml` for local use only.
+- Override settings by creating a `.env` file in the project root (see table below).
+- Inside Docker, the app connects to the database at `jdbc:postgresql://db:5432/minibanking` — not `localhost`.
+
+### Option 2: Run Locally
+
+**Requirements:**
 
 - Java 17+
 - PostgreSQL 14+
@@ -117,13 +152,13 @@ Each money operation creates a transaction record. Users can view their account 
 CREATE DATABASE minibanking;
 ```
 
-1. Copy the environment template:
+2. Copy the environment template:
 
 ```bash
 cp .env.example .env
 ```
 
-1. Fill in your local database values:
+3. Fill in your local database values:
 
 ```env
 DB_URL=jdbc:postgresql://localhost:5432/minibanking
@@ -134,13 +169,13 @@ JWT_EXPIRATION_MS=86400000
 DDL_AUTO=update
 ```
 
-1. Export the environment variables:
+4. Export the environment variables:
 
 ```bash
 export $(grep -v '^#' .env | xargs)
 ```
 
-1. Run the application:
+5. Run the application:
 
 ```bash
 ./mvnw spring-boot:run
@@ -152,26 +187,34 @@ The API will be available at:
 http://localhost:8080
 ```
 
-Swagger will be available at:
+Swagger UI will be available at:
 
 ```text
 http://localhost:8080/swagger-ui.html
 ```
 
-
-
 ## Environment Variables
 
+### Application (local or Docker)
 
 | Variable            | Required | Description                                 |
 | ------------------- | -------- | ------------------------------------------- |
 | `DB_URL`            | Yes      | PostgreSQL JDBC connection URL              |
 | `DB_USERNAME`       | Yes      | Database username                           |
 | `DB_PASSWORD`       | Yes      | Database password                           |
-| `JWT_SECRET`        | Yes      | Secret key used to sign JWT tokens          |
+| `JWT_SECRET`        | Yes      | Secret key used to sign JWT tokens (min 32 characters) |
 | `JWT_EXPIRATION_MS` | No       | JWT expiration time in milliseconds         |
 | `DDL_AUTO`          | No       | Hibernate schema mode for local development |
+| `SERVER_PORT`       | No       | HTTP port (default: `8080`)                 |
 
+### Docker Compose only (optional overrides)
+
+| Variable            | Default      | Description                    |
+| ------------------- | ------------ | ------------------------------ |
+| `POSTGRES_DB`       | `minibanking`| PostgreSQL database name       |
+| `POSTGRES_USER`     | `postgres`   | PostgreSQL username            |
+| `POSTGRES_PASSWORD` | `postgres`   | PostgreSQL password            |
+| `DB_PORT`           | `5432`       | Host port mapped to PostgreSQL |
 
 Do not commit a real `.env` file. Use `.env.example` only as a template.
 
@@ -203,11 +246,7 @@ Build the project:
 ./mvnw clean package
 ```
 
-
-
 ## API Examples
-
-
 
 ### Register
 
@@ -218,7 +257,7 @@ curl -X POST http://localhost:8080/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "username": "ahmad-younes",
-    "email": "ahmadyounes@gmail.com",
+    "email": "ahmad@example.com",
     "password": "password123"
   }'
 ```
@@ -232,8 +271,6 @@ Example response:
   "username": "ahmad-younes"
 }
 ```
-
-
 
 ### Login
 
@@ -264,8 +301,6 @@ Save the token:
 export TOKEN="paste-token-here"
 ```
 
-
-
 ### Create Account
 
 Request:
@@ -285,8 +320,6 @@ Example response:
   "createdAt": "2026-06-28T12:00:00Z"
 }
 ```
-
-
 
 ### Deposit
 
@@ -317,8 +350,6 @@ Example response:
 }
 ```
 
-
-
 ### Withdraw
 
 Request:
@@ -347,8 +378,6 @@ Example response:
   "timestamp": "2026-06-28T12:10:00Z"
 }
 ```
-
-
 
 ### Transfer
 
@@ -381,7 +410,7 @@ Example response:
 }
 ```
 
-
+> The transfer response represents the receiver-side transaction record. The sender-side `TRANSFER_OUT` record can be viewed in the sender account transaction history.
 
 ### Transaction History
 
@@ -445,7 +474,6 @@ Example:
 
 Common status codes:
 
-
 | Status | Meaning                                   |
 | ------ | ----------------------------------------- |
 | `400`  | Validation failed                         |
@@ -456,21 +484,22 @@ Common status codes:
 | `422`  | Transaction cannot be completed           |
 | `500`  | Unexpected server error                   |
 
-
-
-
 ## Project Structure
 
 ```text
-src/main/java/com/ahmadyounes/minibanking/
-├── config/
-├── controller/
-├── dto/
-├── entity/
-├── exception/
-├── repository/
-├── security/
-└── service/
+.
+├── Dockerfile
+├── docker-compose.yml
+├── postman/
+└── src/main/java/com/ahmadyounes/minibanking/
+    ├── config/
+    ├── controller/
+    ├── dto/
+    ├── entity/
+    ├── exception/
+    ├── repository/
+    ├── security/
+    └── service/
 ```
 
 The project follows a simple layered structure:
@@ -483,8 +512,6 @@ The project follows a simple layered structure:
 - `security`: contains JWT and Spring Security logic
 - `exception`: contains custom exceptions and global error handling
 - `config`: contains application configuration
-
-
 
 ## Testing Focus
 
@@ -512,8 +539,10 @@ A few things I would improve in a larger version:
 - Add pagination and filtering improvements for transactions
 - Add audit logging for sensitive operations
 
+## Project Status
 
+This project is complete as a portfolio backend project. Future improvements may include refresh tokens, database migrations, Testcontainers, and role-based admin features.
 
 ## License
 
-This project is for portfolio and learning purposes.
+This project is currently shared for portfolio and learning purposes. No production or commercial banking use is intended.
