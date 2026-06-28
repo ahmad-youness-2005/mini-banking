@@ -1,0 +1,16 @@
+target/
+.git/
+.gitignore
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.env
+*.log
+.DS_Store
+__MACOSX/
+._*
+README.md
+postman/
