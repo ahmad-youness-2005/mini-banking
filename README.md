@@ -1,5 +1,7 @@
 # Mini Banking API
 
+[![Tests](https://github.com/ahmad-youness-2005/mini-banking/actions/workflows/tests.yml/badge.svg)](https://github.com/ahmad-youness-2005/mini-banking/actions/workflows/tests.yml)
+
 Mini Banking API is a small banking-style backend application built with Spring Boot. I built it to practice backend concepts that are common in finance-related applications, such as authentication, account ownership, balance updates, transfers, transaction history, validation, and clean error handling.
 
 This is a portfolio project, not a production banking platform. I intentionally kept the scope focused so I could spend more time on the backend logic, security, testing, and project structure instead of adding too many features.
@@ -39,6 +41,7 @@ While building this project, I practiced:
 - Handling balances and transaction amounts with `BigDecimal`
 - Adding ownership checks before allowing account operations
 - Using `@Transactional` for operations that update balances
+- Using optimistic locking (`@Version`) so two requests can't overwrite the same balance
 - Writing unit tests with JUnit 5 and Mockito
 - Returning clean error responses from a global exception handler
 
@@ -480,7 +483,7 @@ Common status codes:
 | `401`  | Missing or invalid authentication         |
 | `403`  | User is not allowed to access the account |
 | `404`  | User or account was not found             |
-| `409`  | Username or email already exists          |
+| `409`  | Username or email already exists, or the account was changed by another request at the same time (retry) |
 | `422`  | Transaction cannot be completed           |
 | `500`  | Unexpected server error                   |
 
